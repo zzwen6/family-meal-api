@@ -48,9 +48,13 @@ class PublicCatalogIntegrationTest extends IntegrationTestBase {
         String user = register("pub-viewer", "路人甲", null);
         Res list = get("/api/public-dishes", user);
         assertThat(list.status()).isEqualTo(200);
-        assertThat(list.body().size()).isGreaterThanOrEqualTo(32);
+        assertThat(list.body().size()).isGreaterThanOrEqualTo(44);
         assertThat(findByName(list.body(), "番茄炒蛋").get("category").asText()).isEqualTo("家常菜");
         assertThat(findByName(list.body(), "拍黄瓜").get("category").asText()).isEqualTo("凉菜");
+        assertThat(findByName(list.body(), "荔浦芋扣肉").get("category").asText()).isEqualTo("蒸菜");
+        assertThat(findByName(list.body(), "南宁柠檬鸭").get("category").asText()).isEqualTo("炖煮");
+        assertThat(findByName(list.body(), "全州醋血鸭").get("name").asText()).isEqualTo("全州醋血鸭");
+        assertThat(findByName(list.body(), "白果炖老鸭").get("category").asText()).isEqualTo("汤羹");
 
         Res cats = get("/api/public-dishes/categories", user);
         assertThat(cats.status()).isEqualTo(200);

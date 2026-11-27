@@ -61,7 +61,7 @@
 - 聚餐详情不返回任何家庭信息（`hostFamilyId` 只给发起人自己看），菜名是快照，不引用家庭 `dish` 表；客人访问发起人家庭的菜谱 / 意愿 / 成员 / 菜单 / 通知全部 403（集成测试逐个覆盖）。
 - 聚餐通知按 `gathering_id` 存（V2 迁移给 `notification` 加了 `gathering_id`，与 `family_id` 互斥，有 CHECK 约束），家庭通知接口查不到。
 - 家庭日历占位：`GET /api/families/{fid}/gatherings?from=&to=` 只给家庭成员返回标题、日期、餐次、状态、发起人，家人不会因此成为参与者、看不了详情。小程序「今晚」和管理后台日历都会显示「这餐有一场临时聚餐」。
-- 表结构增量放在 `V2__gathering.sql`（投票、确认菜单、聚餐采购、通知扩展），V1 未改动。儿童监护、周模板与计划、餐后评价在 `V4__child_template_stats.sql`。菜谱步骤媒体、营养覆盖、库存流水和采购入账标记在 `V5__media_nutrition_inventory_ledger.sql`。公共菜谱表及家庭菜谱来源字段在 `V6__public_catalog.sql`，预置家常菜在 `V7__seed_public_home_dishes.sql`。不改已发布的 V1–V5。
+- 表结构增量放在 `V2__gathering.sql`（投票、确认菜单、聚餐采购、通知扩展），V1 未改动。儿童监护、周模板与计划、餐后评价在 `V4__child_template_stats.sql`。菜谱步骤媒体、营养覆盖、库存流水和采购入账标记在 `V5__media_nutrition_inventory_ledger.sql`。公共菜谱表及家庭菜谱来源字段在 `V6__public_catalog.sql`，预置家常菜在 `V7__seed_public_home_dishes.sql`，广西硬菜增补在 `V8__seed_guangxi_banquet_dishes.sql`。不改已发布的 V1–V7。
 
 ### 租户隔离与权限
 
