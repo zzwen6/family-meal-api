@@ -65,4 +65,7 @@ public final class DishDtos {
                              boolean active, List<StepView> steps, List<IngredientView> ingredients,
                              List<IngredientView> seasonings, NutritionEstimate nutrition,
                              boolean nutritionOverride, LocalDateTime updatedAt) {}
+
+    /** alreadyExists=true 时 dish 是家里已有的那份拷贝，不会再复制一份。 */
+    public record CopyFromPublicResult(boolean alreadyExists, DishDetail dish) {}
 }

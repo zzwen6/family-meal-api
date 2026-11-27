@@ -1,5 +1,7 @@
 package com.zzwen6.familymeal.nutrition;
 
+import com.zzwen6.familymeal.catalog.PublicDish;
+import com.zzwen6.familymeal.catalog.PublicDishIngredient;
 import com.zzwen6.familymeal.dish.Amounts;
 import com.zzwen6.familymeal.dish.Dish;
 import com.zzwen6.familymeal.dish.DishIngredient;
@@ -39,6 +41,17 @@ public class NutritionService {
             return new NutritionEstimate(false, true, s, total, perServing(total, s), List.of());
         }
         return estimate(dish.getIngredients(), dish.getDefaultServings(), s);
+    }
+
+    public NutritionEstimate ofPublicDish(PublicDish dish, int servings) {
+        int s = Math.max(1, servings);
+        if (dish.isNutritionOverride()) {
+            Macros base = macros(dish.getNutritionKcal(), dish.getNutritionProtein(),
+                    dish.getNutritionFat(), dish.getNutritionCarb());
+            Macros total = scale(base, s, dish.getDefaultServings());
+            return new NutritionEstimate(false, true, s, total, perServing(total, s), List.of());
+        }
+        return estimatePublic(dish.getIngredients(), dish.getDefaultServings(), s);
     }
 
     /**
@@ -85,25 +98,37 @@ public class NutritionService {
     }
 
     NutritionEstimate estimate(List<DishIngredient> ingredients, int defaultServings, int servings) {
+        if (ingredients == null) return estimateLines(List.of(), defaultServings, servings);
+        return estimateLines(ingredients.stream()
+                .map(ing -> new Line(ing.getName(), ing.getAmount(), ing.getUnit())).toList(), defaultServings, servings);
+    }
+
+    NutritionEstimate estimatePublic(List<PublicDishIngredient> ingredients, int defaultServings, int servings) {
+        if (ingredients == null) return estimateLines(List.of(), defaultServings, servings);
+        return estimateLines(ingredients.stream()
+                .map(ing -> new Line(ing.getName(), ing.getAmount(), ing.getUnit())).toList(), defaultServings, servings);
+    }
+
+    private NutritionEstimate estimateLines(List<Line> ingredients, int defaultServings, int servings) {
         BigDecimal kcal = BigDecimal.ZERO, protein = BigDecimal.ZERO, fat = BigDecimal.ZERO, carb = BigDecimal.ZERO;
         List<String> excluded = new ArrayList<>();
-        if (ingredients != null) {
-            for (DishIngredient ing : ingredients) {
-                BigDecimal scaled = Amounts.scaleRaw(ing.getAmount(), servings, defaultServings);
-                Acc acc = accumulate(ing.getName(), scaled, ing.getUnit());
-                if (acc.excluded != null) {
-                    excluded.add(acc.excluded);
-                    continue;
-                }
-                kcal = kcal.add(acc.kcal);
-                protein = protein.add(acc.protein);
-                fat = fat.add(acc.fat);
-                carb = carb.add(acc.carb);
+        for (Line ing : ingredients) {
+            BigDecimal scaled = Amounts.scaleRaw(ing.amount(), servings, defaultServings);
+            Acc acc = accumulate(ing.name(), scaled, ing.unit());
+            if (acc.excluded != null) {
+                excluded.add(acc.excluded);
+                continue;
             }
+            kcal = kcal.add(acc.kcal);
+            protein = protein.add(acc.protein);
+            fat = fat.add(acc.fat);
+            carb = carb.add(acc.carb);
         }
         Macros total = round(new Macros(kcal, protein, fat, carb));
         return new NutritionEstimate(true, false, servings, total, perServing(total, servings), List.copyOf(excluded));
     }
+
+    private record Line(String name, BigDecimal amount, String unit) {}
 
     private Acc accumulate(String name, BigDecimal amount, String unit) {
         String label = name == null ? "未命名" : name.trim();

@@ -1,5 +1,9 @@
 package com.zzwen6.familymeal.dish;
 
+import com.zzwen6.familymeal.catalog.PublicDish;
+import com.zzwen6.familymeal.catalog.PublicDishIngredient;
+import com.zzwen6.familymeal.catalog.PublicDishRepository;
+import com.zzwen6.familymeal.catalog.PublicDishStep;
 import com.zzwen6.familymeal.common.BizException;
 import com.zzwen6.familymeal.common.Enums.Difficulty;
 import com.zzwen6.familymeal.common.Enums.IngredientKind;
@@ -18,12 +22,15 @@ import java.util.List;
 @Service
 public class DishService {
     private final DishRepository dishes;
+    private final PublicDishRepository publicDishes;
     private final FamilyAccess access;
     private final NutritionService nutrition;
     private final MediaService media;
 
-    public DishService(DishRepository dishes, FamilyAccess access, NutritionService nutrition, MediaService media) {
+    public DishService(DishRepository dishes, PublicDishRepository publicDishes, FamilyAccess access,
+                       NutritionService nutrition, MediaService media) {
         this.dishes = dishes;
+        this.publicDishes = publicDishes;
         this.access = access;
         this.nutrition = nutrition;
         this.media = media;
@@ -48,6 +55,23 @@ public class DishService {
         access.member(familyId);
         Dish d = find(familyId, dishId);
         return toDetail(d, servings == null || servings < 1 ? d.getDefaultServings() : servings);
+    }
+
+    /**
+     * 把公共菜谱复制进本家庭。已复制过（含已下架的那份）则返回已有记录，不再静默复制第二份。
+     */
+    @Transactional
+    public CopyFromPublicResult copyFromPublic(Long familyId, Long publicDishId) {
+        FamilyMember me = access.cook(familyId);
+        PublicDish src = publicDishes.findById(publicDishId).orElseThrow(() -> BizException.notFound("公共菜谱"));
+        if (!src.isActive()) throw BizException.notFound("公共菜谱");
+        return dishes.findFirstByFamilyIdAndSourcePublicDishId(familyId, publicDishId)
+                .map(existing -> new CopyFromPublicResult(true, toDetail(existing, existing.getDefaultServings())))
+                .orElseGet(() -> {
+                    Dish d = copyOf(src, familyId, me.getUserId());
+                    dishes.save(d);
+                    return new CopyFromPublicResult(false, toDetail(d, d.getDefaultServings()));
+                });
     }
 
     @Transactional
@@ -176,6 +200,52 @@ public class DishService {
     private static IngredientView view(DishIngredient i, int servings, int def) {
         return new IngredientView(i.getId(), i.getKind(), i.getName(), Amounts.scale(i.getAmount(), servings, def, i.getUnit()),
                 i.getUnit(), i.isStaple(), i.getNote());
+    }
+
+    private static Dish copyOf(PublicDish src, Long familyId, Long createdBy) {
+        Dish d = new Dish();
+        d.setFamilyId(familyId);
+        d.setCreatedBy(createdBy);
+        d.setSourcePublicDishId(src.getId());
+        d.setName(src.getName());
+        d.setCategory(src.getCategory());
+        d.setDifficulty(src.getDifficulty());
+        d.setDurationMinutes(src.getDurationMinutes());
+        d.setDefaultServings(src.getDefaultServings());
+        d.setCoverUrl(src.getCoverUrl());
+        d.setDescription(src.getDescription());
+        d.setTips(src.getTips());
+        d.setNutritionOverride(src.isNutritionOverride());
+        d.setNutritionKcal(src.getNutritionKcal());
+        d.setNutritionProtein(src.getNutritionProtein());
+        d.setNutritionFat(src.getNutritionFat());
+        d.setNutritionCarb(src.getNutritionCarb());
+        d.setActive(true);
+        for (PublicDishStep s : src.getSteps()) {
+            DishStep st = new DishStep();
+            st.setDish(d);
+            st.setStepNo(s.getStepNo());
+            st.setContent(s.getContent());
+            st.setDurationMinutes(s.getDurationMinutes());
+            st.setImageUrl(s.getImageUrl());
+            st.setVideoUrl(s.getVideoUrl());
+            st.setVideoCoverUrl(s.getVideoCoverUrl());
+            st.setVideoDurationSeconds(s.getVideoDurationSeconds());
+            d.getSteps().add(st);
+        }
+        for (PublicDishIngredient i : src.getIngredients()) {
+            DishIngredient di = new DishIngredient();
+            di.setDish(d);
+            di.setKind(i.getKind());
+            di.setName(i.getName());
+            di.setAmount(i.getAmount());
+            di.setUnit(i.getUnit());
+            di.setStaple(i.isStaple());
+            di.setNote(i.getNote());
+            di.setSortOrder(i.getSortOrder());
+            d.getIngredients().add(di);
+        }
+        return d;
     }
 
     private static String blankToNull(String s) {

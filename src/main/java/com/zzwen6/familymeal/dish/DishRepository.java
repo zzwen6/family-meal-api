@@ -11,6 +11,8 @@ import java.util.Optional;
 public interface DishRepository extends JpaRepository<Dish, Long> {
     Optional<Dish> findByIdAndFamilyId(Long id, Long familyId);
 
+    Optional<Dish> findFirstByFamilyIdAndSourcePublicDishId(Long familyId, Long sourcePublicDishId);
+
     List<Dish> findByFamilyIdAndIdIn(Long familyId, Collection<Long> ids);
 
     @Query("""

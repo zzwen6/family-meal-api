@@ -34,6 +34,11 @@ public class DishController {
         return service.detail(familyId, dishId, servings);
     }
 
+    @PostMapping("/from-public/{publicDishId}")
+    public CopyFromPublicResult copyFromPublic(@PathVariable Long familyId, @PathVariable Long publicDishId) {
+        return service.copyFromPublic(familyId, publicDishId);
+    }
+
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public DishDetail create(@PathVariable Long familyId, @Valid @RequestBody DishRequest req) {

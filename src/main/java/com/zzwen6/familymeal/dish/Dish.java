@@ -43,6 +43,8 @@ public class Dish extends BaseTimeEntity {
     @Column(nullable = false)
     private boolean active = true;
     private Long createdBy;
+    /** 从公共菜谱复制而来时记录来源，之后的修改只作用于家庭这份。 */
+    private Long sourcePublicDishId;
 
     @OneToMany(mappedBy = "dish", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("stepNo ASC")
@@ -85,6 +87,8 @@ public class Dish extends BaseTimeEntity {
     public void setActive(boolean active) { this.active = active; }
     public Long getCreatedBy() { return createdBy; }
     public void setCreatedBy(Long createdBy) { this.createdBy = createdBy; }
+    public Long getSourcePublicDishId() { return sourcePublicDishId; }
+    public void setSourcePublicDishId(Long sourcePublicDishId) { this.sourcePublicDishId = sourcePublicDishId; }
     public List<DishStep> getSteps() { return steps; }
     public List<DishIngredient> getIngredients() { return ingredients; }
 }

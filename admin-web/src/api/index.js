@@ -59,6 +59,13 @@ export const api = {
   updateDish: (id, body) => request('PUT', `${f()}/dishes/${id}`, body),
   deactivateDish: (id) => request('DELETE', `${f()}/dishes/${id}`),
   restoreDish: (id) => request('POST', `${f()}/dishes/${id}/restore`),
+  publicDishes: (params = {}) => request('GET', '/api/admin/public-dishes?' + new URLSearchParams({ includeInactive: 'true', ...params })),
+  publicDish: (id) => request('GET', `/api/admin/public-dishes/${id}`),
+  publicCategories: () => request('GET', '/api/admin/public-dishes/categories'),
+  createPublicDish: (body) => request('POST', '/api/admin/public-dishes', body),
+  updatePublicDish: (id, body) => request('PUT', `/api/admin/public-dishes/${id}`, body),
+  deactivatePublicDish: (id) => request('DELETE', `/api/admin/public-dishes/${id}`),
+  restorePublicDish: (id) => request('POST', `/api/admin/public-dishes/${id}/restore`),
   async uploadMedia(file) {
     const headers = { Accept: 'application/json' }
     if (auth.token) headers.Authorization = `Bearer ${auth.token}`
